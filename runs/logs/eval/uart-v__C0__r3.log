@@ -1,0 +1,1 @@
+{"run_id": "uart-v__C0__r3", "exit": 0, "seconds": 85, "cost_usd": 0.01774805, "turns": 16, "built": true, "passed": 3, "planned": 6, "audit": [], "tool_calls": {"Bash": 2, "Glob": 2, "Read": 8, "Grep": 2, "Write": 1}}

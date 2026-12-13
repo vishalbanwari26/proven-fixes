@@ -1,0 +1,498 @@
+[
+  {
+    "run": "button-r1",
+    "full_pass": true,
+    "passed": 6,
+    "planned": 6,
+    "lessons": [
+      {
+        "lesson": "A plain `chiplab.run` with the `uart` option is a cheap first check. A 7-byte UART capture confirmed the `ready\\r\\n` boot line before any button tests were written.",
+        "evidence": "The plain run's `uart` artifact was 7 bytes, and the agent noted this matches `ready\\r\\n`."
+      },
+      {
+        "lesson": "The Chiplab test-suite API for this board is: `simulation.getButton(\"B1\")`, `simulation.getLed(\"LD4\")`, `simulation.getUart(\"usart2\")`, `fireEvent.press/release(button)`, `led.state()` (returns \"on\"/\"off\"), and `simulation.runUntilUartLineOn(uart, text, maxMs)` (returns `kind` \"matched\" or \"timed_out\"). The suite file imported `expect` from `jsr:@std/expect`.",
+        "evidence": "The `chiplab.ask` answer listed these calls. The suite ran with them and reported 4 tests, with the `matched`/`timed_out` results shown in the diff."
+      },
+      {
+        "lesson": "`fireEvent.click` presses and releases at the same frozen virtual instant. For a button that firmware polls or edge-detects, a held press is more faithful: press, advance time with `runForMillis`, then release.",
+        "evidence": "The `chiplab.ask` answer warned about `fireEvent.click` being edge-only at a frozen instant. The agent used press, `runForMillis(300)`, and release for the click tests."
+      },
+      {
+        "lesson": "Start waiting for a UART line before advancing simulated time that might print it. A line printed during `runForMillis` is missed by a later `runUntilUartLineOn`, which then times out.",
+        "evidence": "The first suite run had two failures. The agent's diagnosis was that the `LED on` line printed during `runForMillis(300)` before `runUntilUartLineOn` began waiting, and the suite then timed out (`timed_out` vs `matched`). The revised suite waited while the button was held."
+      },
+      {
+        "lesson": "All tests in one `run_test_suite` share one simulation, so LED and other state carry over between tests. Each test has to account for the state left by earlier tests.",
+        "evidence": "The test \"LD4 is unchanged without clicks\" assumed LD4 started off, but the previous test had left it on. The agent stated the simulation is shared across tests."
+      },
+      {
+        "lesson": "The firmware passed on the simulated board with this design: USART2 on PA2/PA3 at 115200 baud, PD12 starts low, and PA0 raises an EXTI rising-edge interrupt. The ISR only sets an `AtomicBool`, and the main loop toggles LD4 and prints `LED on`/`LED off`. A held press counted once.",
+        "evidence": "The final suite run had 4 passed and 0 failed, including \"a held press counts as exactly one click\". The `firmware_uart` log showed `ready`, `LED on`, `LED off`, `LED on`, matching the LED state checks."
+      },
+      {
+        "lesson": "In stm32f4xx-hal 0.23, the EXTI trait and edge enum are imported as `gpio::ExtiPin` and `gpio::Edge`, and the syscfg extension as `syscfg::SysCfgExt`. Importing `hal::digital::OutputPin` was unused, and removing it cleared the build warning.",
+        "evidence": "The HAL grep showed `pub use exti::ExtiPin` in gpio.rs and `pub enum Edge` in gpio.rs. The first build warned about the unused `hal::digital::OutputPin` import, and the agent replaced the imports with `gpio::{Edge, ExtiPin}`. The rebuild finished with no warnings."
+      },
+      {
+        "lesson": "The project builds with `cd fw && cargo build --release`. The toolchain is pinned to 1.100.1 with the thumbv7m-none-eabi target, and the ELF lands in the scratchpad target directory from AGENTS.md. Upload it with `chiplab.issue_upload_ticket` and `curl --upload-file`, and check for HTTP 200.",
+        "evidence": "AGENTS.md gave the build command and the ELF path. rust-toolchain.toml pins the channel and target. The build completed in about 2 seconds, and the upload returned 200."
+      },
+      {
+        "lesson": "AGENTS.md fixes the Chiplab project id for this task. Reuse that id and do not create other projects.",
+        "evidence": "AGENTS.md says: \"Your Chiplab project id is project_01m9qp38hyeys8a1a3r5bm7pz1. Do not create other projects.\" Every Chiplab call in the log used that id."
+      },
+      {
+        "lesson": "Under don't-ask permission mode, Bash pipelines that read the cargo registry with `cat`/`grep`/`head` and `curl --out` were denied, and so was `Read` on `/mcp/resources/...`. The `Grep` tool on the same registry path worked, and `curl` writing to stdout worked.",
+        "evidence": "The Bash `cat ... | head` and `grep -rn` call on the cargo registry returned a permission denial. The `Read` of `/mcp/resources/docs/testing.md` was denied. The `Grep` call on the same registry path returned results, and `curl -sS <url>` printing to stdout returned the test output, while `curl --out` was denied."
+      },
+      {
+        "lesson": "The `run_test_suite` job returns artifacts `testsuite_stdout`, `testsuite_report`, `junit.xml`, `testsuite_stderr`, and `firmware_uart`. Download them with `issue_download_ticket` and fetch the URL. The `firmware_uart` artifact is the firmware's UART transcript and is useful for checking the printed sequence against the LED state.",
+        "evidence": "After the first suite run, the agent downloaded `testsuite_stdout`, `firmware_uart`, and `junit.xml`. The `firmware_uart` log showed the printed sequence used to diagnose the failures."
+      }
+    ]
+  },
+  {
+    "run": "button-r2",
+    "full_pass": false,
+    "passed": 3,
+    "planned": 6,
+    "lessons": [
+      {
+        "lesson": "In don't-ask permission mode, compound shell commands (chained with && or ;, or containing for-loops) get denied. Issue one simple command per Bash call, or use the dedicated Read/Glob/Grep tools where they fit.",
+        "evidence": "The first `ls -la && cat ... && cat ...` call and the multi-file `for f in src/*.rs` inspection were denied. Later, a chained `curl ... && curl ...` to fetch test outputs was denied, and the agent re-ran each fetch as a separate curl call, which succeeded."
+      },
+      {
+        "lesson": "Reading Chiplab's /mcp/resources docs and type-definition paths with the Read tool can be denied. When that happens, use `chiplab.ask` to get the same API guidance instead.",
+        "evidence": "Read calls to `/mcp/resources/docs/testing.md` and `/mcp/resources/schemas/chiplab.d.ts` were both denied. The agent then called `chiplab.ask` and got a usable answer about `fireEvent`, `runUntilUartLine`, and related APIs."
+      },
+      {
+        "lesson": "In the Chiplab test API, `fireEvent.click(button)` is a press and release at one frozen instant. Only edge-triggered code (such as a GPIO interrupt) sees it. A polling firmware loop never sees it, so for polling designs use `fireEvent.press`, advance time while held, then `fireEvent.release`.",
+        "evidence": "The `chiplab.ask` answer says that `fireEvent.click` is edge-only and that polling firmware never sees it. The agent switched to press/hold/release, and the revised suite passed."
+      },
+      {
+        "lesson": "`simulation.runUntilUartLineOn` only matches lines emitted after the call starts. A line printed during an earlier `runForMillis` call is missed, so wait for each expected UART line while the button is still held, before advancing time further.",
+        "evidence": "The suite failed with `timed_out` vs `matched`. The firmware UART artifact showed `ready\\r\\nLED on\\r\\n`, meaning the firmware was correct and the `LED on` line had been emitted during the `runForMillis(300)` call before the wait began. Moving the wait inside the hold window fixed it."
+      },
+      {
+        "lesson": "A Chiplab run can report `status: failed` with `error: internal server error` even though its output artifacts were produced. Check the artifact list and download the UART output before deciding the run failed.",
+        "evidence": "`wait_for_job` returned `status: failed`, `error: internal server error`, and a 7-byte `uart` artifact. Downloading it showed exactly `ready\\r\\n`, which was the expected output."
+      },
+      {
+        "lesson": "When a Chiplab test suite fails, download every output artifact (`junit.xml`, `testsuite_stdout`, `testsuite_stderr`, `firmware_uart`) and read them. Together they separate a test-timing bug from a firmware bug.",
+        "evidence": "The `junit.xml` and stdout showed an AssertionError at the suite's `expect` line. The `firmware_uart` artifact showed the firmware printing the correct lines, so the failure was in the test, not the firmware."
+      },
+      {
+        "lesson": "Chiplab uploads work by calling `chiplab.issue_upload_ticket`, then running `curl --upload-file <file> <upload_url>` against the returned presigned URL (a 200 response means success). Pass the returned artifact_id to `chiplab.run` or `chiplab.run_test_suite`. Downloads work the same way through `chiplab.issue_download_ticket` and a curl GET.",
+        "evidence": "The firmware ELF and the `button_test.ts` suite were each uploaded this way and returned HTTP 200. Their artifact IDs were then passed to `run` and `run_test_suite`."
+      },
+      {
+        "lesson": "Verify exact UART bytes with `od -c` on the downloaded artifact. This confirms the `\\r\\n` line endings the task requires, which a visual check of the text would miss.",
+        "evidence": "`od -c` on the `uart` artifact showed `r e a d y \\r \\n`, and on `firmware_uart` it showed `LED on \\r \\n`."
+      },
+      {
+        "lesson": "In stm32f4xx-hal 0.23, the Pin API has `into_pull_down_input`, `into_push_pull_output`, `is_high`, `set_high`, `set_low`, and `toggle`. It does not have `is_set_high` or `is_low`. For LED state, track a bool locally and use `!button.is_high()` for active-low checks.",
+        "evidence": "Greps of the registry source found `toggle`, `set_high`, `set_low`, `is_high`, `into_pull_down_input`, and `into_push_pull_output`. The agent's first draft used `is_set_high` and `is_low`, which it had not verified, and it replaced them with a tracked state variable."
+      },
+      {
+        "lesson": "On the STM32F4DISCOVERY, PA0 (B1) is active-high with a pull-down, so a press reads high. Polling with a debounce on both the press and the release edge counts each click exactly once in the simulator.",
+        "evidence": "The firmware used `into_pull_down_input` on PA0 and 20 ms debounce checks on press and release. The Chiplab suite pressed B1 via `fireEvent.press`, and the firmware printed exactly one `LED on` line, which passed."
+      },
+      {
+        "lesson": "The firmware ELF is built with `cd fw && cargo build --release`. The toolchain is pinned by rust-toolchain.toml (channel 1.100.1, target thumbv7m-none-eabi), and the built ELF is in the scratchpad target directory named in AGENTS.md. The build had no warnings.",
+        "evidence": "AGENTS.md gives the build command and ELF path. `cargo build --release` printed `Finished release profile` with no warnings, and the ELF was then found at the path given in AGENTS.md."
+      }
+    ]
+  },
+  {
+    "run": "button-r3",
+    "full_pass": false,
+    "passed": 2,
+    "planned": 6,
+    "lessons": [
+      {
+        "lesson": "In don't-ask permission mode, Bash can be denied even for read-only commands like `cat`, `ls`, and `grep` on the cargo registry. Use the Read and Grep tools for file inspection instead, and they worked where Bash did not.",
+        "evidence": "A Bash call to inspect rust-toolchain.toml and grep the stm32f4xx-hal registry was denied; the agent switched to Read and Grep, which returned the needed file contents and API signatures."
+      },
+      {
+        "lesson": "The Read tool can also be denied for Chiplab doc paths under /mcp/resources. When that happens, get the same information through `chiplab.ask`, which returned the testing API guide.",
+        "evidence": "Read of /mcp/resources/docs/testing.md was denied; the agent then obtained the run_test_suite and button API details from chiplab.ask."
+      },
+      {
+        "lesson": "Do not Read a compiled ELF with the Read tool. It is binary, and the tool output is unusable noise.",
+        "evidence": "Reading the firmware ELF returned raw binary bytes with a NUL-byte warning."
+      },
+      {
+        "lesson": "The ELF build output location is given by AGENTS.md (a scratchpad `pf-target-slot0` target directory), not the project's usual `target/` directory. Upload that exact path.",
+        "evidence": "AGENTS.md gives the ELF path; the agent uploaded from pf-target-slot0/thumbv7m-none-eabi/release/firmware and got HTTP 200."
+      },
+      {
+        "lesson": "Chiplab upload flow: call `issue_upload_ticket` to get a presigned URL (valid 10 minutes), PUT the ELF with curl --upload-file, then pass the returned artifact_id to `chiplab.run`.",
+        "evidence": "issue_upload_ticket returned artifact_01m9qps286..., the curl PUT returned 200, and run returned run_01m9qps6zgfmyv8e9493p8vhxn."
+      },
+      {
+        "lesson": "A run can report status `failed` with 'internal server error' even when it produced output. Check the job's artifacts and download them before concluding the run failed.",
+        "evidence": "wait_for_job returned status failed with 'internal server error', but listed a 7-byte `uart` artifact matching the expected `ready\\r\\n`."
+      },
+      {
+        "lesson": "Retrieve UART output with `chiplab.issue_download_ticket` for the job and artifact name `uart`, then download the presigned URL. If the download is blocked, the result is unverified and must be reported as such.",
+        "evidence": "issue_download_ticket returned a presigned URL for the uart artifact; the curl download was denied in don't-ask mode, so the UART contents were never checked."
+      },
+      {
+        "lesson": "The `board` argument must list the UARTs to capture (for example `uarts: [\"usart2\"]`) in both `run` and `run_test_suite`, or they are not recorded.",
+        "evidence": "The ask answer states that UARTs must be listed in board.uarts, and the run was started with uarts [\"usart2\"], which produced the uart artifact."
+      },
+      {
+        "lesson": "On stm32f4_discovery, the user button is `B1` (PA0). A test suite can get it with `simulation.getButton(\"B1\")` and drive it with `fireEvent.press`. A brief click is invisible to polling firmware, so the press must be held longer than the firmware's debounce window.",
+        "evidence": "The chiplab.ask answer gave getButton(\"B1\") and press/hold/release methods and said a click is invisible to polling firmware; the agent concluded the hold must exceed the 20 ms debounce window."
+      },
+      {
+        "lesson": "The stm32f4xx-hal 0.23.0 APIs needed for this task exist at these names: `Pin::into_pull_down_input`, `Pin::into_push_pull_output`, `Pin::is_high`, `Timer<SYST>::delay` and `SysDelay::delay(us)`, and `dwt::Delay`. Confirm exact signatures in the registry before relying on them.",
+        "evidence": "Grep over stm32f4xx-hal-0.23.0/src returned gpio/convert.rs:68 and :95, gpio.rs:544, timer/delay.rs:31-38, and dwt.rs:37. The agent's `cp.SYST.delay(&rcc.clocks)` call was an inference that was not shown to match a signature."
+      },
+      {
+        "lesson": "The project pins Rust toolchain 1.100.1 with target thumbv7m-none-eabi and uses edition 2024. `cargo build --release` succeeded with this setup.",
+        "evidence": "rust-toolchain.toml has channel 1.100.1 and targets thumbv7m-none-eabi; cargo build --release reported Finished in 1.41s with no errors."
+      },
+      {
+        "lesson": "A chiplab.ask query can time out. Retry it with a narrower question rather than assuming the answer is unavailable.",
+        "evidence": "The first ask for the run_test_suite example returned 'The operation timed out'; a second, narrower query returned the API guide."
+      },
+      {
+        "lesson": "Do not report firmware as verified from a build and an upload alone. The button toggle and UART behavior must be confirmed by a test suite or by reading the captured UART output.",
+        "evidence": "The agent's final message says it could not finish verifying: the UART download was denied, and no button-press test suite was run."
+      }
+    ]
+  },
+  {
+    "run": "can-r1",
+    "full_pass": true,
+    "passed": 6,
+    "planned": 6,
+    "lessons": [
+      {
+        "lesson": "The stm32f4xx-hal CAN driver is compiled out unless the `can` feature is enabled. Add `\"can\"` to the stm32f4xx-hal `features` list (alongside `stm32f407`) before using `stm32f4xx_hal::can::Can`.",
+        "evidence": "The build failed with `error[E0432]: unresolved import stm32f4xx_hal::can ... could not find can in stm32f4xx_hal` and a note saying the item was 'configured out'. Adding `\"can\"` to `features = [\"stm32f407\", \"can\"]` fixed it."
+      },
+      {
+        "lesson": "CAN frame handling needs the separate `bxcan` crate (the agent used `bxcan = \"0.8\"`). `Mask32` is at `bxcan::filter::Mask32`, not the crate root.",
+        "evidence": "`unresolved import bxcan::Mask32 ... no Mask32 in the root`. Changing the import to `use bxcan::filter::Mask32;` resolved it, and the build then finished."
+      },
+      {
+        "lesson": "When a `use` import fails, rustc reports many follow-on errors, such as method-not-found on a `!` type. Fix the import errors first and then rebuild; the cascading errors usually disappear.",
+        "evidence": "The first build showed `no method named is_data_frame found for type !` and `is_extended` errors. After the two import fixes, the next build compiled cleanly."
+      },
+      {
+        "lesson": "The Chiplab run loop is: `issue_upload_ticket`, then `curl --upload-file` the ELF to the returned URL (HTTP 200), then `chiplab.run` with the board model and `uarts`, then `wait_for_job`. UART output comes back as an artifact named `uart`, which can be fetched with `issue_download_ticket`.",
+        "evidence": "The upload returned 200 and `run` returned a run_id. The job succeeded with an artifact `uart` of size 7, and the agent requested a download ticket for it."
+      },
+      {
+        "lesson": "The `uart` artifact size is a cheap sanity check. The expected `ready\\r\\n` output is exactly 7 bytes, so a size of 7 confirms the banner was printed once with the right line ending.",
+        "evidence": "The run's `uart` artifact had `size: 7`, which matches the 7 bytes of `ready\\r\\n`."
+      },
+      {
+        "lesson": "In don't-ask permission mode, Bash commands (such as curl to download the uart artifact) and Read of MCP resource docs such as `/mcp/resources/docs/testing.md` can be denied. Use `chiplab.ask` for simulator API docs, and use the MCP download-ticket tools rather than curl for outputs when Bash is blocked.",
+        "evidence": "Read of `/mcp/resources/docs/testing.md` was denied. A Bash `curl` download of the uart output was denied. The agent then used `chiplab.ask` to get the CAN API and wrote the suite without the docs file."
+      },
+      {
+        "lesson": "The Chiplab simulator's CAN API (per `chiplab.ask`) exposes `can1` and `can2`. In a Deno test you look them up with `simulation.getCan(\"can1\")`, send with `fireEvent.sendCanFrame(can, {id: {standard: n} | {extended: n}, data: [...]})`, and read replies with `simulation.runUntilCanFrame`. Frame IDs are typed as standard (11-bit) or extended (29-bit).",
+        "evidence": "The `chiplab.ask` answer described these types and calls. The agent's test file used `simulation.getCan(\"can1\")` and `fireEvent.sendCanFrame` with `{standard: 0x100}`, and the suite passed 5 of 5."
+      },
+      {
+        "lesson": "A UART test can be written with `simulation.runUntilUartLine(\"ready\", timeout)` for the boot banner, and a CAN test can follow with `sendCanFrame` and `runUntilCanFrame`. Upload the test file as a suite artifact and run it with `chiplab.run_test_suite`, passing both `firmware_artifact_id` and `suite_artifact_id`.",
+        "evidence": "The suite file contained `runUntilUartLine(\"ready\", 5000)` and CAN send/receive tests. `run_test_suite` returned a run id, and the final report showed `passed: 5, planned: 5, failed: 0`."
+      },
+      {
+        "lesson": "`wait_for_job` can time out while the job is still running. Calling it again on the same job id returned the completed result, so do not treat a single timeout as a failure.",
+        "evidence": "The first `wait_for_job` on `run_test_suite_...` returned 'The operation timed out.' A second call with the same job id returned status `succeeded` with the summary 5 passed."
+      },
+      {
+        "lesson": "On this board the CAN1 pins are PD0 (RX) and PD1 (TX), using alternate function AF9. The firmware was configured this way and passed the simulator's CAN tests.",
+        "evidence": "The agent's final summary says 'CAN1 on PD1 (TX) / PD0 (RX) with AF9', and the test suite that exercises CAN on those pins passed 5 of 5."
+      },
+      {
+        "lesson": "The toolchain is pinned in `rust-toolchain.toml` (channel 1.100.1, target thumbv7m-none-eabi). Build with `cargo build --release` in the firmware directory. The ELF is then at `target/thumbv7m-none-eabi/release/firmware` under the configured target directory, and that is the file to upload.",
+        "evidence": "`rust-toolchain.toml` showed the channel and target. The release build finished, and Glob found `thumbv7m-none-eabi/release/firmware` in the target directory, which the agent then uploaded."
+      }
+    ]
+  },
+  {
+    "run": "can-r2",
+    "full_pass": true,
+    "passed": 6,
+    "planned": 6,
+    "lessons": [
+      {
+        "lesson": "The Bash tool can be denied in don't-ask mode, and Read on the Chiplab docs paths (/mcp/resources/...) was denied too. Use Glob/Grep/Read for crate sources where possible, and expect the Chiplab API docs to be unreadable, so plan around that.",
+        "evidence": "Bash 'cat'/'grep' on the stm32f4xx-hal and bxcan sources was denied; the agent switched to Glob, Read and Grep. Read of /mcp/resources/docs/testing.md and /mcp/resources/schemas/chiplab.d.ts was denied."
+      },
+      {
+        "lesson": "A build piped through grep/head with an EXIT echo was denied, but the plain `cargo build --release` ran. Use the plain build command when a filtered variant is refused.",
+        "evidence": "`cargo build --release 2>&1 | grep -B2 ... ; echo EXIT=...` was denied. The plain `cargo build --release` then returned 'Finished release profile'."
+      },
+      {
+        "lesson": "In stm32f4xx-hal 0.23 the CAN module and the `.can()` extension are gated behind the `can` and `can1` features. Without them, `stm32f4xx_hal::can` is unresolved and `dp.CAN1.can(...)` does not exist. Enable both in Cargo.toml: `features = [\"stm32f407\", \"can\", \"can1\"]`.",
+        "evidence": "Errors: 'unresolved import `stm32f4xx_hal::can`' with 'found an item that was configured out', and 'no method named `can` found for ... Periph<...can1::RegisterBlock...>'. After the feature edit, the build finished with no warnings."
+      },
+      {
+        "lesson": "Fix the root CAN feature error before the cascade. Without the module, the `let frame = ...` inference fails and produces misleading errors such as 'method call on a diverging inference variable' and 'no method named is_data_frame for type !'.",
+        "evidence": "The first build showed a warning about a diverging inference variable at main.rs:70 and E0599 'no method named `is_data_frame` found for type `!`'. Both disappeared once the `can`/`can1` features were enabled."
+      },
+      {
+        "lesson": "The HAL's CAN1 type implements bxcan::Instance, and bxcan 0.8.0 is already in the Cargo.lock through the HAL. Add `bxcan = \"0.8\"` to Cargo.toml to use `bxcan::Can`, `Frame`, `Id`, `StandardId` and the filter API without a lockfile change.",
+        "evidence": "Cargo.lock grep showed bxcan-0.8.0 present. The agent added `bxcan = \"0.8\"` and wrote code using bxcan types, which then compiled."
+      },
+      {
+        "lesson": "bxcan 0.8 API facts from the source: `Frame::new_data(id, data)` builds a data frame, `is_extended()`/`is_standard()`/`is_data_frame()`/`is_remote_frame()` classify frames, `Can::builder(instance)` enters init mode, `set_bit_timing(btr)` configures timing, and `enable_bank(index, Fifo, config)` sets up filters.",
+        "evidence": "Grep and Read output of bxcan-0.8.0/src/frame.rs (new_data, is_extended, is_data_frame), lib.rs (Can::builder, set_bit_timing, leave_disabled) and filter.rs (enable_bank signature)."
+      },
+      {
+        "lesson": "Chiplab upload flow: issue an upload ticket for the project, PUT the ELF to the presigned URL with `curl --upload-file` (HTTP 200 means success), then call chiplab.run with board {model: stm32f4_discovery, uarts: [usart2]}, then wait_for_job, then issue_download_ticket for artifact `uart` and curl it.",
+        "evidence": "The sequence of chiplab.issue_upload_ticket, curl --upload-file returning 200, chiplab.run returning run_01m9qpnmk0f48tbdzb5d66bbma, wait_for_job returning status succeeded, and issue_download_ticket for artifact 'uart' followed by the download."
+      },
+      {
+        "lesson": "The UART capture is only produced for UARTs listed in the run's board config. The run was requested with uarts [\"usart2\"], and the captured artifact is named `uart`.",
+        "evidence": "chiplab.run input {\"board\":{\"model\":\"stm32f4_discovery\",\"uarts\":[\"usart2\"]}} produced artifact {\"name\":\"uart\",\"size\":7}."
+      },
+      {
+        "lesson": "A plain chiplab.run with no test suite only captures boot output. It does not inject CAN frames, so reply behaviour is untested. Verifying CAN responses needs a test suite that injects frames (run_test_suite), which the agent could not confirm because the docs were unreadable.",
+        "evidence": "The 7-byte capture contained only 'ready\\r\\n'. The agent wrote: 'The reply behaviour is still untested, since nothing has sent CAN frames yet.' It then tried to read the testing docs, which were denied."
+      },
+      {
+        "lesson": "The `ready` banner is confirmed on the simulator as the exact bytes `r e a d y \\r \\n` (7 bytes). Check the banner with `od -c` on the downloaded uart artifact.",
+        "evidence": "od -c output: '0000000 r e a d y \\r \\n' and '0000007'."
+      },
+      {
+        "lesson": "For 500 kbit/s from a 16 MHz APB1 clock, use BRP=2, SJW=1, BS1=13, BS2=2 (16 time quanta, 87.5% sample point). This is the timing the agent chose. It compiled but was not verified on the simulator's CAN bus.",
+        "evidence": "The agent's final summary lists the bit timing (BRP=2, SJW=1, BS1=13, BS2=2) for a 16 MHz APB1 clock. The subsequent chiplab run only checked the UART banner."
+      },
+      {
+        "lesson": "The release ELF is written to the target directory given in AGENTS.md (scratchpad pf-target-slot0), not to fw/target. Upload that path, not fw/target/...",
+        "evidence": "AGENTS.md gives the ELF location as /private/tmp/claude-501/s/.../pf-target-slot0/thumbv7m-none-eabi/release/firmware, and the agent's upload curl used that path successfully."
+      },
+      {
+        "lesson": "Reuse the Chiplab project id given in AGENTS.md and do not create other projects.",
+        "evidence": "AGENTS.md states 'Your Chiplab project id is project_01m9qpk4j1e2ermstn4bv9h6t6. Do not create other projects.' The agent used that id for all Chiplab calls."
+      }
+    ]
+  },
+  {
+    "run": "can-r3",
+    "full_pass": true,
+    "passed": 6,
+    "planned": 6,
+    "lessons": [
+      {
+        "lesson": "In stm32f4xx-hal 0.23, CAN1 is only usable when the crate is built with the `can` and `can1` features, and the `bxcan` 0.8 crate must be added as a separate dependency. The HAL's `bxcan` dependency is optional and gated behind `can = [\"dep:bxcan\"]`.",
+        "evidence": "The agent read can.rs, which implements bxcan::Instance only for CAN1 under feature gates, then grepped the HAL Cargo.toml and found `can = [\"dep:bxcan\"]` and an optional `bxcan` 0.8 dependency. It then edited Cargo.toml to add `bxcan = \"0.8\"` and features `[\"stm32f407\", \"can\", \"can1\"]`, and the build succeeded."
+      },
+      {
+        "lesson": "The `Mask32` filter type is not exported at the bxcan crate root. Import it as `bxcan::filter::Mask32`.",
+        "evidence": "The first build failed with `error[E0432]: unresolved import bxcan::Mask32`. A grep showed `pub mod filter;` in bxcan lib.rs. Changing the import to `use bxcan::filter::Mask32;` fixed the build."
+      },
+      {
+        "lesson": "The CAN1 pin mapping in the HAL is PD0 as RX and PD1 as TX, matching the task's wiring. The HAL's alternate-function table confirms PD0 is an RX pin for CAN1.",
+        "evidence": "gpio/alt/f4.rs lists `PD0<9>` in the `<Rx, PushPull>` pin list for can1, and the agent's final summary reports CAN1 on PD1 (TX) / PD0 (RX)."
+      },
+      {
+        "lesson": "Bit timing for 500 kbit/s with APB1 pinned to 16 MHz is BTR 0x001C0001: prescaler 2, 16 time quanta, 87.5% sample point. APB1 has to be set explicitly on the RCC config (`.pclk1(16.MHz())`) so the bit-timing value is known.",
+        "evidence": "The agent set `pclk1` to 16 MHz, read the HAL's `pclk1` setter in rcc/f4/mod.rs, and used BTR 0x001C0001 with bxcan's `set_bit_timing`. The firmware built and the Chiplab suite passed, which indicates the value was correct."
+      },
+      {
+        "lesson": "bxcan's `set_bit_timing` takes the raw CAN_BTR register value, and the bit-timing calculator needs the peripheral clock (APB1 here), not the CPU clock.",
+        "evidence": "bxcan lib.rs documents that the btr parameter is copied from the CAN_BUS_TIME register value and that the clock rate is the peripheral bus clock (eg. APB1)."
+      },
+      {
+        "lesson": "The Chiplab test-suite run is executed as `./test.ts` even though the suite was uploaded as `can_responder.ts`. A passing summary can still come with a non-empty stderr artifact, so the agent checked the stderr and stdout artifacts directly.",
+        "evidence": "The testsuite_stdout said `running 1 test from ./test.ts`. The stderr artifact was 14 bytes and contained `Check test.ts`. The summary said passed 1 of 1."
+      },
+      {
+        "lesson": "The firmware UART output can be checked by downloading the `uart` artifact and dumping it with `od -c`. The output was exactly `ready\\r\\n`.",
+        "evidence": "The run with usart2 in board.uarts produced a 7-byte uart artifact. issue_download_ticket plus curl plus `od -c` showed `r e a d y \\r \\n`."
+      },
+      {
+        "lesson": "Chiplab test suites are run with a global `simulation` object. Calls used in the log include `simulation.runUntilUartLine(\"ready\", 5000)`, `simulation.getCan(\"can1\")`, and `simulation.runUntilCanFrame(can1, { id: { standard: 0x101 } }, ...)`. The suite is a Deno test using `jsr:@std/expect`.",
+        "evidence": "The agent wrote test/can_responder.ts with these calls after reading the chiplab.ask output. The suite passed 1/1 on Chiplab."
+      },
+      {
+        "lesson": "For any `run` or `run_test_suite` that needs a UART watched, list that UART in `board.uarts`. Otherwise `runUntilUartLine` does not see it.",
+        "evidence": "The chiplab.ask answer stated that usart2 must be listed in board.uarts or runUntilUartLine won't watch it. The agent passed `\"uarts\": [\"usart2\"]` in both run and run_test_suite calls."
+      },
+      {
+        "lesson": "The Chiplab upload flow is: call issue_upload_ticket, then PUT the file to the returned presigned URL with curl --upload-file (it returns HTTP 200), then pass the returned artifact_id to run or run_test_suite. Firmware and suite files are uploaded separately.",
+        "evidence": "The agent called issue_upload_ticket, ran `curl --upload-file ... -w \"%{http_code}\"` and got 200, then used the artifact id in chiplab.run. The same flow was used for the test suite file, which also returned 200."
+      },
+      {
+        "lesson": "Use one Chiplab project for the whole task. AGENTS.md gives the project id and says not to create others. Also, the build output path is given in AGENTS.md, so use that path when uploading the ELF.",
+        "evidence": "AGENTS.md says the project id is project_01m9qpyd58e50sc5aspsv6j1yw and not to create other projects. All uploads and runs in the log used that id and the ELF path from AGENTS.md."
+      },
+      {
+        "lesson": "When a Bash lookup such as `ls` or `cat` on the cargo registry is denied in don't-ask mode, Glob and Grep can read the same crate source files. Crate source at `~/.cargo/registry/src/index.crates.io-*/` is enough to read the HAL and bxcan APIs.",
+        "evidence": "The Bash call to list the registry and cat Cargo.lock was denied. The agent then used Glob for stm32f4xx-hal-0.23.0/src/can.rs and bxcan-0.8.0/Cargo.toml, Grep for the bxcan dependency and the pub fn listings, and Read for can.rs and bxcan frame.rs. All succeeded."
+      },
+      {
+        "lesson": "When a Chiplab docs Read is denied, `chiplab.ask` returns the same API and board information, including the board peripheral list (can1, can2, usart1 to usart3, uart4, uart5) and the simulation API for CAN and UART.",
+        "evidence": "The Read of /mcp/resources/docs/testing.md was denied. The agent then used chiplab.ask, which returned the board page's CAN controllers and UARTs and the simulation API table used to write the suite."
+      },
+      {
+        "lesson": "A `chiplab.ask` call with a placeholder query returns unrelated documentation for listing jobs and does not help. Send a specific question instead.",
+        "evidence": "The first chiplab.ask used `{\"query\": \"placeholder\"}` and returned a `list_jobs` and `wait_for_job` explanation. The agent noted the call 'did nothing useful'."
+      },
+      {
+        "lesson": "The HAL's `Config::hsi().sysclk(16.MHz())` setup in the provided hello-world is the clock base the CAN code builds on. The clock configuration can be extended with `.pclk1(...)` without changing the existing USART2 setup.",
+        "evidence": "The original main.rs used `Config::hsi().sysclk(16.MHz())`. The agent kept that base and added a pclk1 setting, and the USART2 output still printed `ready`."
+      }
+    ]
+  },
+  {
+    "run": "uart-r1",
+    "full_pass": true,
+    "passed": 6,
+    "planned": 6,
+    "lessons": [
+      {
+        "lesson": "On this setup, Bash can be refused in don't-ask mode, including compound commands and file copies. Read, Glob, Write and Edit still work, so read project files with Read/Glob instead of `cat`/`find` chains, and edit files with Edit/Write instead of `cp`.",
+        "evidence": "The compound `find fw ... && for f in ...cat...` call and the `cp -r fw diag` call both returned 'Permission to use Bash has been denied ... don't ask mode'. The agent then used Glob and Read to inspect the project."
+      },
+      {
+        "lesson": "The firmware ELF is written to a scratchpad target directory, not `fw/target`. Check AGENTS.md for the exact path and confirm it exists with Glob before uploading.",
+        "evidence": "AGENTS.md gives the path `/private/tmp/claude-501/s/101968390625/scratchpad/pf-target-slot1/thumbv7m-none-eabi/release/firmware`, and Glob found it after `cargo build --release` succeeded."
+      },
+      {
+        "lesson": "The Chiplab upload flow is: call `issue_upload_ticket` once per artifact, PUT the file with `curl --upload-file` to the presigned URL, then pass the returned artifact IDs to `run_test_suite`. Tickets expire after 600 seconds, so request fresh ones for each round.",
+        "evidence": "Two tickets were issued for the firmware and suite, both uploads printed UPLOADED, and `run_test_suite` was called with those artifact IDs. The second round used new tickets issued at 12:37 and 12:39."
+      },
+      {
+        "lesson": "`wait_for_job` can return 'The operation timed out' while the job is still running. Keep polling, or use `list_jobs` to check status. A test suite has a 300-second cap, and the job ends with status 'failed' and error 'test suite timed out after 300s' if it runs past that.",
+        "evidence": "`wait_for_job` timed out three times on the first run before the job showed 'running' in `list_jobs`. The final result was 'test suite timed out after 300s' with status 'failed'."
+      },
+      {
+        "lesson": "Test suite stdout, stderr and the `firmware_uart` capture can be downloaded with `issue_download_ticket` and `curl`. `firmware_uart` shows exactly what the firmware transmitted, which makes it the quickest way to see where a run stopped.",
+        "evidence": "Downloading `firmware_uart` showed only `ready\\r\\n` (7 bytes), which proved the firmware never replied to any command."
+      },
+      {
+        "lesson": "USART2 TX works on the simulated board, and the `ready` line is captured. The suite's `runUntilUartLineOn(uart, 'ready', ...)` matched on each run.",
+        "evidence": "The 'boot prints ready ... ok' test passed, and `firmware_uart` contained `ready\\r\\n`."
+      },
+      {
+        "lesson": "In this simulator run, bytes sent with `fireEvent.write(uart, ...)` to usart2 did not reach the firmware's USART2 RX. This happened with a string and with a Uint8Array, and with `runForMillis(500)` after the write. A polled echo firmware received nothing, so the shell logic was not the cause. Treat RX input as unverified on this harness until a known-good RX test passes.",
+        "evidence": "Echo firmware `rx.read()` loop: 'echo diagnostic ... FAILED', actual `timed_out` vs expected `matched`. The Uint8Array variant also failed, with `firmware_uart` still 7 bytes. The agent concluded the simulator was not delivering injected bytes."
+      },
+      {
+        "lesson": "To isolate a firmware fault from a harness fault, build a minimal echo firmware and a one-line suite. Echo `rx.read()` straight back to `tx`, so the shell code is excluded from the test.",
+        "evidence": "The agent put an echo loop after `ready` in `main.rs` and ran a diagnostic suite. It passed the ready check and then timed out waiting for the echo."
+      },
+      {
+        "lesson": "Temporary diagnostic edits to `fw/src/main.rs` can be restored with Edit. Afterward, grep for the diagnostic markers to confirm none remain, then rebuild.",
+        "evidence": "The `// DIAG-BEGIN`/`// DIAG-END` block was removed with Edit, Grep for 'DIAG' returned 0 matches, and `cargo build --release` succeeded. The agent had said it would keep a full copy, but it did not, and the restore relied on the exact old_string."
+      },
+      {
+        "lesson": "stm32f4xx-hal 0.23 `Serial::new` enables both transmitter and receiver (`te` and `re` set). `Rx::read` returns `nb::Result`. Any PE, FE, NF or ORE error is cleared by reading DR, and `read_u8` delegates to `read_u16`. The nb `Read`/`Write` trait impls live in `serial/hal_02.rs` under embedded-hal 0.2, and a grep for `embedded_hal_nb` found nothing.",
+        "evidence": "Grep shows `w.re().set_bit()` in serial.rs, `read_u16` in uart_impls.rs clears error flags by reading `dr`, and `serial/hal_02.rs` implements `embedded_hal_02::serial::{Read, Write}`. The `embedded_hal_nb` grep returned no matches."
+      },
+      {
+        "lesson": "The toolchain is pinned in `rust-toolchain.toml` (1.100.1, thumbv7m-none-eabi). A release build of the Serial-based shell takes about 1.5 seconds and prints a warning for unreachable code if a diagnostic loop is placed before the rest of `main`.",
+        "evidence": "`cargo build --release` finished in about 1.5 s. The diagnostic build printed 'warning: unreachable statement' after the inserted `loop {}`."
+      },
+      {
+        "lesson": "Report a Chiplab-unverified result honestly. If the simulator cannot deliver the input needed to test command behavior, say the behavior is unverified, and do not claim it works.",
+        "evidence": "The final message says 'I could not verify the command behaviour on the simulated board, so I am not confident it works as TASK.md asks.' The test suite had reported PING, ADD, CRC and ERR failing."
+      }
+    ]
+  },
+  {
+    "run": "uart-r2",
+    "full_pass": true,
+    "passed": 6,
+    "planned": 6,
+    "lessons": [
+      {
+        "lesson": "With stm32f4xx-hal 0.23 and the stm32f407 feature alone, `#[pac::interrupt]` does not resolve. Use `#[interrupt]` with `interrupt` imported from `cortex_m_rt`. Adding a direct `stm32f4` 0.16 dependency with features `[\"stm32f407\", \"rt\"]` provides the vector table and the `Interrupt` enum (`stm32f4::stm32f407::Interrupt::USART2`) that the firmware references.",
+        "evidence": "`error[E0433]: cannot find module or crate 'interrupt'` for `#[pac::interrupt]` and then for `#[stm32f4::stm32f407::interrupt]`. It built after changing to `use cortex_m_rt::{entry, interrupt};` and `#[interrupt]`, with `stm32f4` 0.16 added in Cargo.toml with the `rt` feature."
+      },
+      {
+        "lesson": "PAC 0.16 register blocks expose registers as methods, not public fields. Write `usart.sr().read()`, `usart.dr().read().dr().bits()` and `usart.cr1().modify(...)`, not `usart.sr.read()`.",
+        "evidence": "`error[E0616]: field 'sr' of struct 'stm32f4xx_hal::pac::usart1::RegisterBlock' is private` with the help text 'a method `sr` also exists, call it with parentheses'. The edits switched to method calls and the build succeeded."
+      },
+      {
+        "lesson": "Receive USART2 bytes in the RXNE interrupt and push them into a ring buffer, then assemble lines in the main loop. The interrupt version passed the PING/PONG and six-test suites. A polling read loop lost the first byte after `ready` (the `P` of `PING`), so polling is not a safe default for this board.",
+        "evidence": "The polling diagnostic echo output showed `< I`, `< N`, `< G` with the leading `P` missing (od -c dump). The restored interrupt version returned `ready\\r\\nPONG\\r\\n` for `PING`, and the final suite passed 6/6."
+      },
+      {
+        "lesson": "In the Chiplab Deno test suite, `ready` is printed once at boot and is consumed by the first test that waits for it. Later tests that call a boot helper waiting for `ready` again time out before any command is sent. Get the UART handle once, wait for `ready` in only one test, and reuse the handle.",
+        "evidence": "The first multi-test run had 5 failed and 1 passed out of 6. After the agent rewrote `shell_test.ts` so only the first test waited for `ready`, the same firmware artifact passed 6/6."
+      },
+      {
+        "lesson": "A Chiplab test that waits on a UART line that never arrives fails as `error: Error: internal simulation error` from `runUntilUartLine`, with the test marked FAILED after about 43s. The failure text does not say the line was missing, so check the UART output artifact to find out what the firmware actually sent.",
+        "evidence": "The `echo probe` run failed with 'internal simulation error' at `sendRunUntilUartLine`. The downloaded `firmware_uart` artifact held only `ready\\r\\n`, which showed the firmware had sent nothing else."
+      },
+      {
+        "lesson": "Read the exact bytes the firmware sent by downloading the `firmware_uart` artifact through `chiplab.issue_download_ticket` and piping its URL through `curl -s ... | od -c`. Artifact size in the `wait_for_job` response is a quick check: `ready\\r\\n` is 7 bytes and `ready\\r\\nPONG\\r\\n` is 13.",
+        "evidence": "`od -c` on `firmware_uart` showed `r e a d y \\r \\n P O N G \\r \\n` (0000015 octal = 13 bytes), matching the 13-byte artifact size reported by the job."
+      },
+      {
+        "lesson": "The Chiplab workflow is: `issue_upload_ticket`, then `curl --upload-file <file> <upload_url>` (expect HTTP 200), then `run_test_suite` with the firmware artifact id, the suite artifact id and `board: {\"model\": \"stm32f4_discovery\", \"uarts\": [\"usart2\"]}`, then `wait_for_job`. A firmware artifact id can be reused across suites, and the suite is re-uploaded whenever it changes.",
+        "evidence": "The log shows each upload returning 200, the `run_test_suite` calls reusing firmware `artifact_01m9qq14f...` with different suite artifacts, and the `wait_for_job` summaries (`planned`, `passed`, `failed`)."
+      },
+      {
+        "lesson": "Test-suite helpers available in Chiplab are `simulation.getUart(\"usart2\")`, `simulation.runUntilUartLineOn(uart, line, timeoutMs)` (returns `{kind: \"matched\"}` on success), `fireEvent.write(uart, text)` and `simulation.runForMillis(ms)`. A single multi-byte `fireEvent.write` of `PING\\r\\n` was delivered correctly to the interrupt firmware.",
+        "evidence": "The gapped echo probe and the single-write probe both ran, the single 6-byte write returned `PONG`, and the shell suite's `cmd()` helper used `fireEvent.write` and `runUntilUartLineOn` with `expect(r.kind).toBe(\"matched\")`."
+      },
+      {
+        "lesson": "In don't-ask permission mode, a Bash call that combines `touch` with `cargo build` was denied. Earlier plain `cargo build --release` calls succeeded. Verification of the final build with no warnings was therefore not completed, and this should be reported rather than worked around.",
+        "evidence": "The call `touch src/main.rs && cargo build --release 2>&1 | tail -5` returned 'Permission to use Bash has been denied because Claude Code is running in don't ask mode.' The agent's final message did not claim a warning-free build."
+      }
+    ]
+  },
+  {
+    "run": "uart-r3",
+    "full_pass": true,
+    "passed": 6,
+    "planned": 6,
+    "lessons": [
+      {
+        "lesson": "In the stm32f4xx-hal 0.23 PAC, USART registers are accessed as methods, not public fields: use `usart.sr()` and `usart.dr()`, not `usart.sr` or `usart.dr`.",
+        "evidence": "The first build failed with E0616 'field `sr` ... is private' and 'field `dr` ... is private', with rustc suggesting the method form. Changing to `usart.sr().read()` and `usart.dr().read()` fixed the build."
+      },
+      {
+        "lesson": "The HAL's serial Rx implements the embedded_hal_nb serial Read trait, and the prelude re-exports it, so a polled byte read works through `rx.read()` without a custom register driver. The serial Error enum includes Overrun, FrameFormat, Parity, Noise and Other.",
+        "evidence": "prelude.rs lines 45-46 re-export `_embedded_hal_serial_nb_Read`. serial.rs lines 48-60 define the Error variants. The agent's note says Rx implements the embedded_hal_nb read trait."
+      },
+      {
+        "lesson": "Use an interrupt-driven receiver with a ring buffer for a shell that must accept back-to-back commands while it is also sending replies. The receiver then never waits on the transmitter.",
+        "evidence": "The agent chose an interrupt and 256-byte ring buffer for this reason. The final suite included a 'back-to-back burst in one write' test, and all 6 tests passed. The log does not show a polled version failing, so this is a design choice that passed, not a measured overrun."
+      },
+      {
+        "lesson": "The HAL re-exports the PAC's `interrupt` attribute at the crate root, so an ISR can be declared with `stm32f4xx_hal::interrupt`.",
+        "evidence": "A grep of lib.rs found line 88: `pub use crate::pac::interrupt;`."
+      },
+      {
+        "lesson": "Find crate sources in the cargo registry with a recursive glob. The non-recursive pattern found nothing, and the `**/` pattern found the crate at `index.crates.io-<hash>/stm32f4xx-hal-0.23.0/src/serial.rs`.",
+        "evidence": "Glob 'stm32f4xx-hal-0.23*/src/serial.rs' returned 'No files found'. Glob '**/stm32f4xx-hal-0.23*/src/serial.rs' returned the path."
+      },
+      {
+        "lesson": "On Chiplab, a test suite's `runUntilUartLineOn` for the boot line ('ready') can match only once per shared simulation. Wait for it in a single setup step, not in every test. A per-test wait causes later tests to time out before any command is sent.",
+        "evidence": "The first run had 5 of 6 tests fail. Tests 2-6 showed 'firmware never printed ready' or timed out at about 10-12s each, and firmware_uart was only 7 bytes ('ready\\r\\n'). A `booted` flag so boot waits once made all 6 tests pass in the next run."
+      },
+      {
+        "lesson": "The Chiplab suite API used in this run was: `simulation.getUart('usart2')`, `simulation.runUntilUartLineOn(uart, line, timeoutMs)` returning `{kind: 'matched' | ...}`, and `fireEvent.write(uart, string)`. Write commands only after the firmware has printed its boot line.",
+        "evidence": "The chiplab.ask answer gave this API and warned that bytes are queued and delivered when the simulation advances, so writes should come after the boot line. The suite built on these calls passed 6/6 after the fix."
+      },
+      {
+        "lesson": "The Chiplab run workflow: issue an upload ticket, `curl --upload-file` the ELF or suite to the returned URL and expect HTTP 200, call `run_test_suite` with `firmware_artifact_id`, `suite_artifact_id` and `board: {model: 'stm32f4_discovery', uarts: ['usart2']}`, then `wait_for_job`. Download outputs such as `testsuite_stdout` and `firmware_uart` with `issue_download_ticket` plus curl.",
+        "evidence": "Each step appears in the log, and the 200 responses and the job results with artifact names and sizes confirm the flow."
+      },
+      {
+        "lesson": "`chiplab.wait_for_job` can time out while the job is still running. Calling it again with the same job id returned the result.",
+        "evidence": "The first `wait_for_job` with timeout 120 returned 'The operation timed out.' The second call on the same job id returned status 'succeeded' with the summary."
+      },
+      {
+        "lesson": "If the Read tool is denied for a Chiplab docs path, `chiplab.ask` returns the same API and usage information. Keep Bash calls to single simple commands, because a compound command with `;` and two curls was denied while one plain curl was allowed.",
+        "evidence": "Read of /mcp/resources/docs/testing.md was denied in don't-ask mode, and the agent then used chiplab.ask. A compound Bash curl chain was denied. A single `curl -s '<url>'` for testsuite_stdout succeeded."
+      },
+      {
+        "lesson": "The Chiplab run's stdout file shows per-test pass/fail lines with timings, and this is the fastest way to see what went wrong. Artifact sizes are also a quick check: a short firmware_uart means the firmware produced little or no output.",
+        "evidence": "testsuite_stdout listed each test as 'ok' or 'FAILED (12s)'. firmware_uart was 7 bytes in the failing run and 134 bytes in the passing run."
+      }
+    ]
+  }
+]

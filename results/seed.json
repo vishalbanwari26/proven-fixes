@@ -1,0 +1,82 @@
+{
+  "phase": "seed",
+  "runs": 9,
+  "by_condition": [
+    {
+      "group": "all-tools",
+      "full_pass": 7,
+      "runs": 9,
+      "rate": 0.7777777777777778,
+      "ci95": [
+        0.4525833436728054,
+        0.9367762376877727
+      ],
+      "tests_passed_share": 0.8703703703703703,
+      "mean_cost_usd": 0.03839506444444444,
+      "mean_turns": 47.55555555555556,
+      "mean_runs_on_chiplab": 0.6666666666666666,
+      "mean_test_suites": 2.111111111111111,
+      "mean_seconds": 327.77777777777777,
+      "audit_flags": 0,
+      "build_failures": 0
+    }
+  ],
+  "by_task_condition": [
+    {
+      "group": "button / all-tools",
+      "full_pass": 1,
+      "runs": 3,
+      "rate": 0.3333333333333333,
+      "ci95": [
+        0.0614903152761605,
+        0.7923450448735121
+      ],
+      "tests_passed_share": 0.6111111111111112,
+      "mean_cost_usd": 0.023483550000000002,
+      "mean_turns": 37.0,
+      "mean_runs_on_chiplab": 1.0,
+      "mean_test_suites": 1.3333333333333333,
+      "mean_seconds": 202.66666666666666,
+      "audit_flags": 0,
+      "build_failures": 0
+    },
+    {
+      "group": "can / all-tools",
+      "full_pass": 3,
+      "runs": 3,
+      "rate": 1.0,
+      "ci95": [
+        0.43849391955098227,
+        1.0
+      ],
+      "tests_passed_share": 1.0,
+      "mean_cost_usd": 0.03567155666666666,
+      "mean_turns": 37.666666666666664,
+      "mean_runs_on_chiplab": 1.0,
+      "mean_test_suites": 0.6666666666666666,
+      "mean_seconds": 218.33333333333334,
+      "audit_flags": 0,
+      "build_failures": 0
+    },
+    {
+      "group": "uart / all-tools",
+      "full_pass": 3,
+      "runs": 3,
+      "rate": 1.0,
+      "ci95": [
+        0.43849391955098227,
+        1.0
+      ],
+      "tests_passed_share": 1.0,
+      "mean_cost_usd": 0.056030086666666666,
+      "mean_turns": 68.0,
+      "mean_runs_on_chiplab": 0.0,
+      "mean_test_suites": 4.333333333333333,
+      "mean_seconds": 562.3333333333334,
+      "audit_flags": 0,
+      "build_failures": 0
+    }
+  ],
+  "total_cost_usd": 0.34555558,
+  "audit": []
+}

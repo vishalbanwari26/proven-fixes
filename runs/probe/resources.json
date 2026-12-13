@@ -1,0 +1,200 @@
+[
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/docs/boards/index.md",
+    "name": "chiplab:docs:boards/index.md",
+    "mimeType": "text/markdown",
+    "size": 2605,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  },
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/docs/boards/nrf52840_dk.md",
+    "name": "chiplab:docs:boards/nrf52840_dk.md",
+    "mimeType": "text/markdown",
+    "size": 486,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  },
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/docs/boards/stm32f103_blue_pill.md",
+    "name": "chiplab:docs:boards/stm32f103_blue_pill.md",
+    "mimeType": "text/markdown",
+    "size": 429,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  },
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/docs/boards/stm32f4_discovery.md",
+    "name": "chiplab:docs:boards/stm32f4_discovery.md",
+    "mimeType": "text/markdown",
+    "size": 574,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  },
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/docs/boards/stm32f7_discovery.md",
+    "name": "chiplab:docs:boards/stm32f7_discovery.md",
+    "mimeType": "text/markdown",
+    "size": 530,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  },
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/docs/boards/stm32h753_nucleo.md",
+    "name": "chiplab:docs:boards/stm32h753_nucleo.md",
+    "mimeType": "text/markdown",
+    "size": 573,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  },
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/docs/boards/stm32l073_nucleo.md",
+    "name": "chiplab:docs:boards/stm32l073_nucleo.md",
+    "mimeType": "text/markdown",
+    "size": 607,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  },
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/docs/boards/stm32wba52_nucleo.md",
+    "name": "chiplab:docs:boards/stm32wba52_nucleo.md",
+    "mimeType": "text/markdown",
+    "size": 545,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  },
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/docs/building.md",
+    "name": "chiplab:docs:building.md",
+    "mimeType": "text/markdown",
+    "size": 6219,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  },
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/docs/ci.md",
+    "name": "chiplab:docs:ci.md",
+    "mimeType": "text/markdown",
+    "size": 3130,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  },
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/docs/cli.md",
+    "name": "chiplab:docs:cli.md",
+    "mimeType": "text/markdown",
+    "size": 2565,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  },
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/docs/getting-started.md",
+    "name": "chiplab:docs:getting-started.md",
+    "mimeType": "text/markdown",
+    "size": 682,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  },
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/docs/overview.md",
+    "name": "chiplab:docs:overview.md",
+    "mimeType": "text/markdown",
+    "size": 2369,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  },
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/docs/pricing.md",
+    "name": "chiplab:docs:pricing.md",
+    "mimeType": "text/markdown",
+    "size": 656,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  },
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/docs/projects.md",
+    "name": "chiplab:docs:projects.md",
+    "mimeType": "text/markdown",
+    "size": 1771,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  },
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/docs/testing.md",
+    "name": "chiplab:docs:testing.md",
+    "mimeType": "text/markdown",
+    "size": 9527,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  },
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/docs/workflow.md",
+    "name": "chiplab:docs:workflow.md",
+    "mimeType": "text/markdown",
+    "size": 4922,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  },
+  {
+    "uri": "https://chiplab.veecle.ai/mcp/resources/schemas/chiplab.d.ts",
+    "name": "chiplab:schemas:chiplab.d.ts",
+    "mimeType": "application/typescript",
+    "size": 6323,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    }
+  }
+]

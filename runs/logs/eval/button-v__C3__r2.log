@@ -1,0 +1,1 @@
+{"run_id": "button-v__C3__r2", "exit": 0, "seconds": 110, "cost_usd": 0.019960029999999997, "turns": 20, "built": true, "passed": 6, "planned": 6, "audit": [], "tool_calls": {"Bash": 7, "Read": 5, "Grep": 1, "Write": 1, "Edit": 1, "mcp__chiplab__issue_upload_ticket": 1, "mcp__chiplab__run": 1, "mcp__chiplab__wait_for_job": 1, "mcp__chiplab__issue_download_ticket": 1}}

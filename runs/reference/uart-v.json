@@ -1,0 +1,12 @@
+{
+  "task": "uart-v",
+  "job_id": "run_test_suite_01m9p97351f2mrc3f44bcgvx2a",
+  "status": "succeeded",
+  "error": null,
+  "passed": 6,
+  "planned": 6,
+  "tests": {
+    "./suite.ts": true
+  },
+  "uart_head": "ready\r\nHI\r\n999000\r\n05\r\nERR\r\nHI\r\n144\r\n60\r"
+}

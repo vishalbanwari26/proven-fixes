@@ -1,0 +1,12 @@
+{
+  "task": "button-v",
+  "job_id": "run_test_suite_01m9p96t7yeyks7qphbycj0a5j",
+  "status": "succeeded",
+  "error": null,
+  "passed": 6,
+  "planned": 6,
+  "tests": {
+    "./suite.ts": true
+  },
+  "uart_head": "ready\r\nBLUE on\r\nBLUE off\r\nBLUE on\r\nBLUE off\r\nBLUE on\r\n"
+}

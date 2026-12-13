@@ -1,0 +1,80 @@
+{
+  "run_id": "button__all-tools__r3",
+  "task": "button",
+  "phase": "seed",
+  "condition": "all-tools",
+  "rep": 3,
+  "notes": null,
+  "tools": [
+    "ask",
+    "issue_upload_ticket",
+    "issue_download_ticket",
+    "run",
+    "wait_for_job",
+    "list_jobs",
+    "run_test_suite"
+  ],
+  "project_id": "project_01m9panadbebjaf7m480myc6kc",
+  "exit": 1,
+  "seconds": 277,
+  "cost_usd": 0.04155425,
+  "turns": 64,
+  "tool_calls": {
+    "Bash": 10,
+    "Glob": 3,
+    "Read": 11,
+    "Grep": 12,
+    "Write": 2,
+    "Edit": 6,
+    "mcp__chiplab__issue_upload_ticket": 4,
+    "mcp__chiplab__run": 1,
+    "mcp__chiplab__wait_for_job": 4,
+    "mcp__chiplab__issue_download_ticket": 4,
+    "mcp__chiplab__ask": 3,
+    "mcp__chiplab__run_test_suite": 3
+  },
+  "result_text": "You've hit your 5-hour limit \u00b7 resets 3:20am (Europe/Berlin)",
+  "usage": {
+    "input_tokens": 100,
+    "cache_creation_input_tokens": 49782,
+    "cache_read_input_tokens": 1727135,
+    "output_tokens": 28633,
+    "output_tokens_details": {
+      "thinking_tokens": 13829
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 49782,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 3050,
+        "cache_read_input_tokens": 61059,
+        "cache_creation_input_tokens": 576,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 576
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "subtype": "success",
+  "audit": [],
+  "built": true,
+  "passed": 3,
+  "planned": 6,
+  "full_pass": false,
+  "grade_job": "run_test_suite_01m9paxsgsf1084txbk26dkdzd",
+  "grade_status": "succeeded",
+  "uart_head": "ready\r\n"
+}

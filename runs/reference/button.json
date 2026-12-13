@@ -1,0 +1,12 @@
+{
+  "task": "button",
+  "job_id": "run_test_suite_01m9p8h9pef5hbbs38480nmpha",
+  "status": "succeeded",
+  "error": null,
+  "passed": 6,
+  "planned": 6,
+  "tests": {
+    "./suite.ts": true
+  },
+  "uart_head": "ready\r\nLED on\r\nLED off\r\nLED on\r\nLED off\r\nLED on\r\n"
+}

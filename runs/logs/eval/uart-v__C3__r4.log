@@ -1,0 +1,1 @@
+{"run_id": "uart-v__C3__r4", "exit": 0, "seconds": 79, "cost_usd": 0.01404299, "turns": 10, "built": true, "passed": 6, "planned": 6, "audit": [], "tool_calls": {"Bash": 4, "Read": 1, "Write": 1, "mcp__chiplab__issue_upload_ticket": 1, "mcp__chiplab__run": 1, "mcp__chiplab__wait_for_job": 1}}

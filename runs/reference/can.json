@@ -1,0 +1,12 @@
+{
+  "task": "can",
+  "job_id": "run_test_suite_01m9p95rwfeq1v8b9qeck3bk02",
+  "status": "succeeded",
+  "error": null,
+  "passed": 6,
+  "planned": 6,
+  "tests": {
+    "./suite.ts": true
+  },
+  "uart_head": "ready\r\n"
+}

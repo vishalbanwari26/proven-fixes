@@ -1,0 +1,12 @@
+{
+  "task": "ticks",
+  "job_id": "run_test_suite_01m9p8hjmhezrs62ahd63bt241",
+  "status": "succeeded",
+  "error": null,
+  "passed": 1,
+  "planned": 4,
+  "tests": {
+    "./suite.ts": false
+  },
+  "uart_head": "ready\r\ntick 1\r\n"
+}

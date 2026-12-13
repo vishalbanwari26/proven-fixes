@@ -1,0 +1,7 @@
+.env
+*.env
+runs/*/work/
+target/
+.cargo-home/
+bin/
+__pycache__/

@@ -1,0 +1,75 @@
+{
+  "run_id": "uart-v__C2__r2",
+  "task": "uart-v",
+  "phase": "eval",
+  "condition": "C2",
+  "rep": 2,
+  "notes": "notes/C2-proven.md",
+  "tools": [
+    "ask",
+    "issue_upload_ticket",
+    "issue_download_ticket",
+    "run",
+    "wait_for_job",
+    "list_jobs"
+  ],
+  "project_id": "project_01m9qrb802fsntf8t2krrgsdv6",
+  "exit": 0,
+  "seconds": 92,
+  "cost_usd": 0.0159549,
+  "turns": 23,
+  "tool_calls": {
+    "Bash": 6,
+    "Glob": 1,
+    "Grep": 3,
+    "Write": 1,
+    "Edit": 8,
+    "mcp__chiplab__issue_upload_ticket": 1,
+    "mcp__chiplab__run": 1,
+    "mcp__chiplab__wait_for_job": 1
+  },
+  "result_text": "The firmware is written, builds cleanly, and boots on Chiplab, but I could not test the command handling there.\n\n**What it does** (`fw/src/main.rs`):\n- Sets up USART2 on PA2/PA3 at 115200 baud, then prints `ready\\r\\n`.\n- A USART2 RXNE interrupt copies every received byte into a 256-byte ring buffer. Bursts of back-to-back commands are kept, not dropped, while a reply is being written. This follows the NOTES.md lesson about lost input after `ready`.\n- The main loop assembles lines (CR ignored, LF ends a line; lines over 128 bytes get `ERR`) and answers:\n  - `HELLO` \u2192 `HI`\n  - `MUL a b` \u2192 decimal product, for operands of 1 to 4 digits with value \u2264 1000\n  - `SUM h1 ... hN` \u2192 2-digit uppercase hex of the mod-256 sum, for 1 to 32 two-digit hex bytes (either case accepted on input)\n  - anything else \u2192 `ERR`\n\n**Choices I made where TASK.md is silent:** matching is strict, with single spaces between tokens, so a double space, a leading or trailing space, or a lowercase command name gives `ERR`. Operands accept leading zeros.\n\n**Verified:**\n- `cargo build --release` succeeds.\n- The ELF uploaded (HTTP 200) and ran on `stm32f4_discovery` with `usart2`. The captured UART output was 7 bytes, which matches `ready\\r\\n`.\n\n**Not verified:**\n- I could not send commands. Chiplab's input path needs a test suite (`run_test_suite`), and I have no tool for that here. So `HELLO`, `MUL`, `SUM`, `ERR` and back-to-back bursts are untested on the simulator. Confirming them needs a suite that calls `fire",
+  "usage": {
+    "input_tokens": 30,
+    "cache_creation_input_tokens": 24382,
+    "cache_read_input_tokens": 379450,
+    "output_tokens": 14562,
+    "output_tokens_details": {
+      "thinking_tokens": 6361
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 24382,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1244,
+        "cache_read_input_tokens": 34897,
+        "cache_creation_input_tokens": 350,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 350
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "subtype": "success",
+  "audit": [],
+  "built": true,
+  "passed": 6,
+  "planned": 6,
+  "full_pass": true,
+  "grade_job": "run_test_suite_01m9qre36efen91mg9k3bvdt21",
+  "grade_status": "succeeded",
+  "uart_head": "ready\r\nHI\r\n999000\r\n05\r\nERR\r\nHI\r\n144\r\n60\r"
+}

@@ -1,0 +1,12 @@
+{
+  "task": "uart",
+  "job_id": "run_test_suite_01m9p932jeee09jjpkn3761hvs",
+  "status": "succeeded",
+  "error": null,
+  "passed": 6,
+  "planned": 6,
+  "tests": {
+    "./suite.ts": true
+  },
+  "uart_head": "ready\r\nPONG\r\n777777\r\nCDC5\r\nERR\r\nPONG\r\n750\r\n4B37\r"
+}

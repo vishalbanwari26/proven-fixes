@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>proven-fixes: notes from earlier runs, kept only if hidden tests passed</title>
+<meta name="description" content="Do notes from earlier agent runs help the next agent write firmware on Chiplab? 48 held-out Haiku runs on a simulated STM32F4DISCOVERY.">
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --text:#e6e8ee; --muted:#9aa3b2; --accent:#7cc4ff; --good:#5fd39a; --warn:#f0b75a; --bad:#ef6b6b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 -apple-system, "Segoe UI", Inter, Roboto, sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:48px 22px 80px; }
+  h1 { font-size:34px; line-height:1.2; margin:0 0 10px; letter-spacing:-0.01em; }
+  h2 { font-size:21px; margin:44px 0 12px; }
+  p, li { color:var(--text); }
+  .lede { color:var(--muted); font-size:18px; margin:0 0 28px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:20px 22px; }
+  .big { display:flex; gap:18px; flex-wrap:wrap; margin:22px 0 8px; }
+  .big div { flex:1 1 180px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .big b { display:block; font-size:30px; }
+  .big span { color:var(--muted); font-size:14px; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; }
+  tr.hi td { color:var(--good); font-weight:600; }
+  code { background:#0b0d11; border:1px solid var(--line); border-radius:5px; padding:1px 5px; font-size:14px; }
+  a { color:var(--accent); }
+  .muted { color:var(--muted); font-size:14px; }
+  svg text { fill:var(--text); font:13px -apple-system, "Segoe UI", Inter, sans-serif; }
+  svg .m { fill:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>proven-fixes</h1>
+<p class="lede">Do notes from earlier agent runs help the next agent write firmware, and does it matter which notes you keep? An experiment on <a href="https://chiplab.veecle.ai">Chiplab</a>, Veecle's hosted simulator for STM32 and Nordic boards.</p>
+
+<div class="big">
+  <div><b>12 of 12</b><span>held-out runs passed with notes kept only from runs that passed hidden tests</span></div>
+  <div><b>6 of 12</b><span>passed with no notes</span></div>
+  <div><b>0 of 8</b><span>button runs passed with no notes or notes written from memory; 4 of 4 with proven notes</span></div>
+</div>
+
+<h2>The setup</h2>
+<div class="panel">
+<ul>
+  <li><b>Agent:</b> Claude Haiku in headless Claude Code, writing Rust firmware (stm32f4xx-hal) for the simulated STM32F4DISCOVERY.</li>
+  <li><b>Tasks:</b> a button that toggles an LED, a UART command shell, a CAN responder. Each has a held-out variant with other ids, words, LEDs or arithmetic but the same pitfalls.</li>
+  <li><b>Grader:</b> hidden test suites run through Chiplab's <code>run_test_suite</code>. A run passes only at 6 of 6 tests. A reference firmware passes every task.</li>
+  <li><b>Seed:</b> 9 runs with every tool, including the agent's own test suites. 7 passed.</li>
+  <li><b>Notes:</b> one distiller, same prompt, for every condition. C1 is what Haiku writes from memory. C2 keeps lessons only from seed runs that passed the hidden tests, each tagged with its runs. C3 keeps lessons from every seed run.</li>
+  <li><b>Evaluation:</b> 3 held-out variants, 4 conditions, 4 runs each, without the test tool. The agent can build, upload, run and read UART output, but cannot press the button or send input.</li>
+</ul>
+</div>
+
+<h2>The result</h2>
+<svg viewBox="0 0 820 230" width="100%" role="img" aria-label="Full pass rate by condition: no notes 6 of 12, notes from memory 8 of 12, proven notes 12 of 12, ungated notes 11 of 12">
+  <g transform="translate(200,20)">
+    <line x1="0" y1="0" x2="0" y2="190" stroke="#2a2f3a"/>
+    <g><text x="-12" y="26" text-anchor="end">C0 no notes</text><rect x="0" y="10" width="270" height="26" rx="4" fill="#9aa3b2"/><text x="280" y="28">6 of 12</text></g>
+    <g><text x="-12" y="72" text-anchor="end">C1 from memory</text><rect x="0" y="56" width="360" height="26" rx="4" fill="#9aa3b2"/><text x="370" y="74">8 of 12</text></g>
+    <g><text x="-12" y="118" text-anchor="end">C2 proven</text><rect x="0" y="102" width="540" height="26" rx="4" fill="#5fd39a"/><text x="550" y="120">12 of 12</text></g>
+    <g><text x="-12" y="164" text-anchor="end">C3 ungated</text><rect x="0" y="148" width="495" height="26" rx="4" fill="#7cc4ff"/><text x="505" y="166">11 of 12</text></g>
+  </g>
+</svg>
+<table>
+  <tr><th>notes</th><th>full pass</th><th>95% CI</th><th>button</th><th>CAN</th><th>UART</th><th>cost per run</th></tr>
+  <tr><td>C0 none</td><td>6 of 12</td><td>25 to 75%</td><td>0 of 4</td><td>3 of 4</td><td>3 of 4</td><td>$0.023</td></tr>
+  <tr><td>C1 from memory</td><td>8 of 12</td><td>39 to 86%</td><td>0 of 4</td><td>4 of 4</td><td>4 of 4</td><td>$0.026</td></tr>
+  <tr class="hi"><td>C2 proven</td><td>12 of 12</td><td>76 to 100%</td><td>4 of 4</td><td>4 of 4</td><td>4 of 4</td><td>$0.019</td></tr>
+  <tr><td>C3 ungated</td><td>11 of 12</td><td>65 to 99%</td><td>3 of 4</td><td>4 of 4</td><td>4 of 4</td><td>$0.019</td></tr>
+</table>
+<p class="muted">Proven against no notes: p = 0.014 (Fisher exact). Proven against ungated: 12 against 11, too close to call at this size.</p>
+
+<h2>Why the button decides it</h2>
+<div class="panel">
+<p>On Chiplab a test's click presses and releases the button at one instant. Firmware that polls the pin never sees it; only an edge interrupt does. Without the test tool, an agent cannot find this out by trying.</p>
+<ul>
+  <li>All 8 runs with no notes or notes from memory polled the pin with a debounce. Each passed 2 of 6 tests.</li>
+  <li>The notes Haiku wrote from memory recommend exactly that: poll and debounce. Good advice for a real button, wrong here.</li>
+  <li>All 4 runs with proven notes used an EXTI interrupt and passed.</li>
+  <li>The ungated notes also carried the lesson of failed seed runs: "debounce both edges", "hold the button in your tests". Three runs used the interrupt; the fourth polled and failed.</li>
+</ul>
+</div>
+
+<h2>Where the simulator and the datasheet disagree</h2>
+<div class="panel">
+<ul>
+  <li><b>TIM2 counts at about 10 MHz whatever the clock tree says.</b> A 200 ms timer fires every ~325 ms at 16 MHz and every ~1700 ms at 168 MHz. A fix that passes there would be wrong on the board, so "proven" here means proven in simulation.</li>
+  <li><b>Bytes that reach USART2 while the firmware is busy are lost without an overrun flag.</b> On silicon the first byte stays and ORE is set.</li>
+</ul>
+<p class="muted">Evidence and the firmware used: <a href="https://github.com/vishalbanwari26/proven-fixes/tree/main/notes/sim-findings">notes/sim-findings</a>.</p>
+</div>
+
+<h2>Limits</h2>
+<ul>
+  <li>4 runs per cell. One model, one board, three task families. CAN and UART were near the ceiling in every condition.</li>
+  <li>The hidden tests run on the same simulator, so the gate cannot catch a fix that only works in simulation.</li>
+  <li>The seed phase ran twice; the first batch had permission friction and is kept separately.</li>
+</ul>
+
+<p style="margin-top:36px"><a href="https://github.com/vishalbanwari26/proven-fixes">Source, notes, every transcript and per-run results on GitHub</a></p>
+<p class="muted">Vishal Banwari, December 2026. <a href="https://vishalbanwari.tech">vishalbanwari.tech</a></p>
+</main>
+</body>
+</html>

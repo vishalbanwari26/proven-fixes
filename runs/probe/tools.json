@@ -1,0 +1,455 @@
+[
+  {
+    "name": "ask",
+    "title": "Ask Chiplab",
+    "description": "Query the Chiplab knowledge base with a natural language question.\n\nThis can be used to get help about what Chiplab is, how to use it etc.\n\nFor a general overview, read `/mcp/resources/docs/overview.md` directly instead of calling this tool.\n\nURLs containing `/mcp/resources/` in responses correspond to MCP resources on this server,\nif you have MCP resource tools use them, otherwise use a normal web fetch.\n",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "query": {
+          "description": "Natural language query.\nShould not have surrounding whitespace.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "build",
+    "title": "Build Project",
+    "description": "Build a project from a source archive by running a `command` at its root.\nThe `command` is a program followed by its arguments, run without a shell: pass e.g. `[\"sh\", \"-c\", \"make && ./check.sh\"]` for pipes or several steps.\nThis tool requires a `project_id` obtained from the `create_project` tool.\nRequires a `source_artifact_id` obtained from `issue_upload_ticket` after uploading a tar archive of the sources, optionally compressed, such as a `git archive` tarball.\nThe command runs without network access, so the archive must include everything the build needs, such as vendored dependencies.\nThe command reports each output file as an artifact by appending a JSON line such as `{\"name\": \"firmware.elf\", \"path\": \"build/firmware.elf\"}` to the file named by `$CHIPLAB_ARTIFACT_MANIFEST` once the file is fully written; files it does not report are discarded.\nThe `command` is stored with the build and shown to every member of the project, so it must not contain secrets.\nThe build runs in the background: this tool returns as soon as it has started, with the `build_id` identifying it.\nPass that `build_id` to the `wait_for_job` tool to wait for the build to finish; it reports the `artifacts` it produced, including the command's `stdout` and `stderr`.\nTo run a built firmware, pass the `build_id` as `source_job_id` and the artifact's `name` as `artifact_name` to the `run` tool.\nThe build fails if the archive cannot be extracted, the command exits non-zero, or a reported artifact cannot be collected.\nRead `/mcp/resources/docs/building.md` for the build environment, limits and more examples.\n",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "command": {
+          "description": "Program and arguments run at the root of the source archive without a shell, at most 64 KiB in UTF-8 in total.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "project_id": {
+          "description": "Identifier of the project.",
+          "pattern": "^project_.+$",
+          "type": "string"
+        },
+        "source_artifact_id": {
+          "description": "Identifier of the source archive artifact, previously uploaded via `issue_upload_ticket`.",
+          "pattern": "^artifact_.+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project_id",
+        "source_artifact_id",
+        "command"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "create_project",
+    "description": "Create a new Chiplab project and return its `project_id`, used to group the artifacts,\nknowledge, runs, and builds produced for a repository across sessions.\n\nOnly call this when no id exists yet.\n\nStore the returned id to reuse when interacting with this project in the future. Make sure future agents know where it is by mentioning it in AGENTS.md or similar.\n",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "description": {
+          "description": "Agent-owned free-form slot for whatever metadata helps re-identify the project if the stored id is lost.\nShould not have surrounding whitespace.",
+          "maxLength": 4096,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "User-facing name so users recognise the project.\nShould not have surrounding whitespace. Must be a single line.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[^\\r\\n]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "delete_project",
+    "title": "Delete Project",
+    "description": "Delete a Chiplab project you have access to, given its `project_id`.\n",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "project_id": {
+          "description": "Unique identifier of a project.",
+          "pattern": "^project_.+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project_id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "issue_download_ticket",
+    "title": "Get Download URL",
+    "description": "Issue a time-limited, presigned URL to download an artifact produced by a long-running job (such as a firmware simulation run) without further authentication.\nThis tool requires a `job_id` previously obtained from the tool that started the job (e.g. a `run_id` from the `run` tool) and an `artifact_name` as listed in the job's output (available from the `wait_for_job` tool).\nThe returned `download_url` accepts a raw `GET` request and responds with the artifact bytes as the body (e.g. `curl DOWNLOAD_URL`).\n",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "artifact_name": {
+          "description": "The name of the artifact to download.\nMust be a plain filename that is not blank, without `/` or `\\`.",
+          "pattern": "^[^/\\\\]*[^/\\\\\\t\\n\\x0C\\r ][^/\\\\]*$",
+          "type": "string"
+        },
+        "job_id": {
+          "description": "The job id the artifact to download belongs to.",
+          "pattern": "^(run|build|run_test_suite)_.+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "job_id",
+        "artifact_name"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "issue_upload_ticket",
+    "title": "Get Upload URL",
+    "description": "Issue a time-limited, presigned URL to upload an artifact without further authentication.\nThis tool requires a `project_id` obtained from the `create_project` tool.\nThe returned `upload_url` accepts a raw `PUT` request with the artifact bytes as the body (e.g. `curl --upload-file firmware.elf UPLOAD_URL`).\nThe `artifact_id` field is the identifier to pass to tools consuming uploaded artifacts once the upload has completed.\n",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "project_id": {
+          "description": "Identifier of the project.",
+          "pattern": "^project_.+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project_id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "list_jobs",
+    "title": "List Jobs",
+    "description": "List the long-running jobs of a project, most recently started first.\nEach entry reports the job's `job_id`, its `status` (`running`, `succeeded` or `failed`) and the `created_at` timestamp it was started at; pass a `job_id` to `wait_for_job` to read what the job produced.\nPass `kind` (e.g. `run`) to list jobs of one kind only.\nOnly one page of jobs is listed at a time: when the response reports `more_available` as true, call again with `created_before` set to the `created_at` of the last job listed to continue with the ones before it.\n",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "created_before": {
+          "description": "Only list jobs started strictly before this RFC 3339 timestamp.",
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "description": "Kind of job to list.\nLeave out to list jobs of every kind.",
+          "pattern": "^(run|build|run_test_suite)$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "project_id": {
+          "description": "Project whose jobs to list.",
+          "pattern": "^project_.+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project_id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "list_projects",
+    "title": "List Projects",
+    "description": "List every Chiplab project you have access to, returning each project's `project_id`, `name`, and `description`.\n\nUse this to recover a `project_id` you no longer have stored, or to discover projects.\n",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "run",
+    "title": "Run Firmware",
+    "description": "Start a new firmware simulation on the given board.\nThis tool requires a `project_id` obtained from the `create_project` tool.\nThis tool requires a reference to the artifact to execute, either:\n- an `artifact_id` previously obtained from the `issue_upload_ticket` tool (the response from that tool also includes the URL the artifact must be uploaded to before this tool is called; use the Ask tool for further details about uploading artifacts), or\n- a `source_job_id` and `artifact_name`, referencing an output of a previous job (e.g. the `build_id` of a `build` job) directly, without downloading and re-uploading it.\nThe run is a long-running job: this tool returns a `run_id` handle as soon as the job starts.\nPass that `run_id` to the `wait_for_job` tool to wait for the run to finish and read its result; the artifacts it produced are listed in the top-level `artifacts`.\n`wait_for_job` is repeatable, so you can query that same output again at any time.\nThe output artifacts are listed and refreshed every 10 seconds while the run is still going; they are final once the job settles.\n",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "artifact_id": {
+          "description": "Identifier of a previously uploaded artifact, obtained via `issue_upload_ticket`.\n\nGive either this alone, or both `source_job_id` and `artifact_name` instead.",
+          "pattern": "^artifact_.+$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "artifact_name": {
+          "description": "Name of the artifact within the outputs of the job identified by `source_job_id`.\n\nRequires `source_job_id`; cannot be combined with `artifact_id`.\nMust be a plain filename that is not blank, without `/` or `\\`.",
+          "pattern": "^[^/\\\\]*[^/\\\\\\t\\n\\x0C\\r ][^/\\\\]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "board": {
+          "anyOf": [
+            {
+              "description": "The definition of a board and all its peripherals.",
+              "properties": {
+                "model": {
+                  "description": "Boards supported by the Renode executor.",
+                  "enum": [
+                    "stm32f4_discovery",
+                    "stm32f7_discovery",
+                    "stm32f103_blue_pill",
+                    "stm32wba52_nucleo",
+                    "stm32l073_nucleo",
+                    "stm32h753_nucleo",
+                    "nrf52840_dk"
+                  ],
+                  "type": "string"
+                },
+                "uarts": {
+                  "items": {
+                    "description": "The identifier of an UART in a board.\nShould not have surrounding whitespace.",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "model",
+                "uarts"
+              ],
+              "type": "object"
+            }
+          ],
+          "description": "The board to run the firmware on."
+        },
+        "project_id": {
+          "description": "Identifier of the project.",
+          "pattern": "^project_.+$",
+          "type": "string"
+        },
+        "source_job_id": {
+          "description": "Identifier of a previous job whose output artifact to use.\n\nRequires `artifact_name`; cannot be combined with `artifact_id`.",
+          "pattern": "^(run|build|run_test_suite)_.+$",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "project_id",
+        "board"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "run_test_suite",
+    "title": "Run Test Suite",
+    "description": "Run a TypeScript test suite against a firmware binary in a sandboxed simulation.\nThis tool requires a `project_id` obtained from the `create_project` tool.\nRequires a `firmware_artifact_id` and a `suite_artifact_id`, each obtained from `issue_upload_ticket` after uploading the firmware ELF and the test suite respectively.\nThe test-suite run is a long-running job: this tool returns a `run_test_suite_id` handle as soon as the job starts.\nPass that `run_test_suite_id` to the `wait_for_job` tool to wait for the run to finish and read its result; the artifacts it produced are listed in the top-level `artifacts`.\nThe suite's, firmware's and simulator's output artifacts are listed and refreshed every 10 seconds while the run is still going, so a suite that hangs or a firmware that crashes can be spotted before the run ends; once the job settles they are final, except that a failed job may keep their last partial versions.\nRead `/mcp/resources/docs/testing.md` before writing a suite; the `simulation` API it uses is typed in `/mcp/resources/schemas/chiplab.d.ts`.\n",
+    "inputSchema": {
+      "$defs": {
+        "Board": {
+          "anyOf": [
+            {
+              "description": "The definition of a board and all its peripherals.",
+              "properties": {
+                "model": {
+                  "description": "Boards supported by the Renode executor.",
+                  "enum": [
+                    "stm32f4_discovery",
+                    "stm32f7_discovery",
+                    "stm32f103_blue_pill",
+                    "stm32wba52_nucleo",
+                    "stm32l073_nucleo",
+                    "stm32h753_nucleo",
+                    "nrf52840_dk"
+                  ],
+                  "type": "string"
+                },
+                "uarts": {
+                  "items": {
+                    "description": "The identifier of an UART in a board.\nShould not have surrounding whitespace.",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "model",
+                "uarts"
+              ],
+              "type": "object"
+            }
+          ],
+          "description": "The board to run the firmware on."
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "board": {
+          "$ref": "#/$defs/Board",
+          "description": "The board to test."
+        },
+        "firmware_artifact_id": {
+          "description": "Identifier of the firmware ELF artifact, previously uploaded via `issue_upload_ticket`.",
+          "pattern": "^artifact_.+$",
+          "type": "string"
+        },
+        "project_id": {
+          "description": "Identifier of the project.",
+          "pattern": "^project_.+$",
+          "type": "string"
+        },
+        "suite_artifact_id": {
+          "description": "Identifier of the TypeScript test-suite artifact, previously uploaded via `issue_upload_ticket`.",
+          "pattern": "^artifact_.+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project_id",
+        "firmware_artifact_id",
+        "suite_artifact_id",
+        "board"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "update_project",
+    "title": "Update Project",
+    "description": "Update a Chiplab project you have access to, given its `project_id`.\n\nOnly the fields you provide are changed; omit a field to leave it as it is.\n",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "description": {
+          "description": "New description, or omit to leave it unchanged.\nShould not have surrounding whitespace.",
+          "maxLength": 4096,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "New name, or omit to leave it unchanged.\nShould not have surrounding whitespace. Must be a single line.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[^\\r\\n]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "project_id": {
+          "description": "Unique identifier of a project.",
+          "pattern": "^project_.+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project_id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "wait_for_job",
+    "title": "Wait For Job",
+    "description": "Wait for a long-running job to finish, blocking until it does or until the timeout elapses.\nThis tool accepts the identifier returned by any tool that starts a long-running job, such as a `run_id`.\nThe response reports `status` as one of `running`, `succeeded` or `failed`, along with the `result` recorded by the job (whose shape depends on what was started) or the `error` it failed with.\nThe response also reports top-level `artifacts` (may be empty), each with its `name`, `size` and `modified_at`; pass a `name` to `issue_download_ticket` to download it.\nWhile the job is running, `artifacts` lists what it stored so far, which may change until it settles.\nAn artifact missing from the list can still be requested by name with `issue_download_ticket`.\nIt also reports the `input` the job was started with, so a job started earlier or by someone else can be identified without having made the call that started it.\nA `timed_out` response means the job is still going: call again to keep waiting.\nThe call is read-only and repeatable: waiting again for a finished job returns the same response immediately.\n",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "job_id": {
+          "description": "Identifier of the job to wait for, as returned by the tool that started it.",
+          "pattern": "^(run|build|run_test_suite)_.+$",
+          "type": "string"
+        },
+        "timeout": {
+          "default": 20,
+          "description": "Maximum time in seconds to wait.\nValues above the maximum are clamped to it.",
+          "format": "uint64",
+          "maximum": 120,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "job_id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  }
+]

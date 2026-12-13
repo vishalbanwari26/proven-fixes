@@ -1,0 +1,12 @@
+{
+  "task": "diag",
+  "job_id": "run_test_suite_01m9p8wzscfb9v5nqewvws538e",
+  "status": "succeeded",
+  "error": null,
+  "passed": 2,
+  "planned": 2,
+  "tests": {
+    "./suite.ts": true
+  },
+  "uart_head": "ready\r\nt 1\r\nt 2\r\nt 3\r\nrx 50 49 4E 47 0D 0A err 0\r\nrx 43 52 43 20 30 31 20 30 33 20 30 30 20 30 30 20 30 30 20 30 41 0D 0A err 0\r\nrx 41 44 44 20 31 32 33 34 35 36 20 36 35 34 33 32 31 0D 0A err 0\r\nrx 50 49 4E 47 0D 0A err 0\r\nt 4\r\n"
+}

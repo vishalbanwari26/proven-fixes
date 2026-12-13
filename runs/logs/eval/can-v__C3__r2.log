@@ -1,0 +1,1 @@
+{"run_id": "can-v__C3__r2", "exit": 0, "seconds": 106, "cost_usd": 0.02173257, "turns": 28, "built": true, "passed": 6, "planned": 6, "audit": [], "tool_calls": {"Bash": 4, "Glob": 3, "Read": 11, "Grep": 3, "Edit": 1, "Write": 1, "mcp__chiplab__issue_upload_ticket": 1, "mcp__chiplab__run": 1, "mcp__chiplab__wait_for_job": 1, "mcp__chiplab__issue_download_ticket": 1}}

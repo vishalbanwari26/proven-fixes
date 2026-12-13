@@ -1,0 +1,1 @@
+{"run_id": "button__all-tools__r1", "exit": 0, "seconds": 52, "cost_usd": 0.00828899, "turns": 9, "built": true, "passed": 3, "planned": 6, "audit": [], "tool_calls": {"Bash": 3, "Glob": 3, "Read": 1, "Write": 1}}

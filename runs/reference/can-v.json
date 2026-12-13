@@ -1,0 +1,12 @@
+{
+  "task": "can-v",
+  "job_id": "run_test_suite_01m9p97ayyf4gs97ta7k8s2kjx",
+  "status": "succeeded",
+  "error": null,
+  "passed": 6,
+  "planned": 6,
+  "tests": {
+    "./suite.ts": true
+  },
+  "uart_head": "ready\r\n"
+}

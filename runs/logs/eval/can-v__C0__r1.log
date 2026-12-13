@@ -1,0 +1,1 @@
+{"run_id": "can-v__C0__r1", "exit": 0, "seconds": 85, "cost_usd": 0.019207039999999998, "turns": 24, "built": true, "passed": 6, "planned": 6, "audit": [], "tool_calls": {"Bash": 2, "Glob": 3, "Read": 9, "Grep": 7, "Edit": 1, "Write": 1}}

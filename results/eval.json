@@ -1,0 +1,298 @@
+{
+  "phase": "eval",
+  "runs": 48,
+  "by_condition": [
+    {
+      "group": "C0",
+      "full_pass": 6,
+      "runs": 12,
+      "rate": 0.5,
+      "ci95": [
+        0.2537781703934222,
+        0.7462218296065778
+      ],
+      "tests_passed_share": 0.6527777777777778,
+      "mean_cost_usd": 0.022820865833333332,
+      "mean_turns": 29.416666666666668,
+      "mean_runs_on_chiplab": 0.5833333333333334,
+      "mean_test_suites": 0.0,
+      "mean_seconds": 134.66666666666666,
+      "audit_flags": 0,
+      "build_failures": 1
+    },
+    {
+      "group": "C1",
+      "full_pass": 8,
+      "runs": 12,
+      "rate": 0.6666666666666666,
+      "ci95": [
+        0.3906175873976139,
+        0.8618821601026385
+      ],
+      "tests_passed_share": 0.7777777777777778,
+      "mean_cost_usd": 0.02649505416666667,
+      "mean_turns": 31.083333333333332,
+      "mean_runs_on_chiplab": 0.6666666666666666,
+      "mean_test_suites": 0.0,
+      "mean_seconds": 127.66666666666667,
+      "audit_flags": 0,
+      "build_failures": 0
+    },
+    {
+      "group": "C2",
+      "full_pass": 12,
+      "runs": 12,
+      "rate": 1.0,
+      "ci95": [
+        0.7574992425007574,
+        1.0
+      ],
+      "tests_passed_share": 1.0,
+      "mean_cost_usd": 0.019377833333333334,
+      "mean_turns": 24.083333333333332,
+      "mean_runs_on_chiplab": 1.0,
+      "mean_test_suites": 0.0,
+      "mean_seconds": 113.33333333333333,
+      "audit_flags": 0,
+      "build_failures": 0
+    },
+    {
+      "group": "C3",
+      "full_pass": 11,
+      "runs": 12,
+      "rate": 0.9166666666666666,
+      "ci95": [
+        0.6461140782014047,
+        0.9851352905492264
+      ],
+      "tests_passed_share": 0.9444444444444444,
+      "mean_cost_usd": 0.018638915833333335,
+      "mean_turns": 22.333333333333332,
+      "mean_runs_on_chiplab": 1.0,
+      "mean_test_suites": 0.0,
+      "mean_seconds": 100.75,
+      "audit_flags": 0,
+      "build_failures": 0
+    }
+  ],
+  "by_task_condition": [
+    {
+      "group": "button-v / C0",
+      "full_pass": 0,
+      "runs": 4,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.48990002040399916
+      ],
+      "tests_passed_share": 0.3333333333333333,
+      "mean_cost_usd": 0.0169246625,
+      "mean_turns": 28.5,
+      "mean_runs_on_chiplab": 1.5,
+      "mean_test_suites": 0.0,
+      "mean_seconds": 181.0,
+      "audit_flags": 0,
+      "build_failures": 0
+    },
+    {
+      "group": "button-v / C1",
+      "full_pass": 0,
+      "runs": 4,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.48990002040399916
+      ],
+      "tests_passed_share": 0.3333333333333333,
+      "mean_cost_usd": 0.0154528275,
+      "mean_turns": 23.75,
+      "mean_runs_on_chiplab": 0.75,
+      "mean_test_suites": 0.0,
+      "mean_seconds": 124.75,
+      "audit_flags": 0,
+      "build_failures": 0
+    },
+    {
+      "group": "button-v / C2",
+      "full_pass": 4,
+      "runs": 4,
+      "rate": 1.0,
+      "ci95": [
+        0.5100999795960008,
+        1.0
+      ],
+      "tests_passed_share": 1.0,
+      "mean_cost_usd": 0.0183922525,
+      "mean_turns": 24.0,
+      "mean_runs_on_chiplab": 1.0,
+      "mean_test_suites": 0.0,
+      "mean_seconds": 121.5,
+      "audit_flags": 0,
+      "build_failures": 0
+    },
+    {
+      "group": "button-v / C3",
+      "full_pass": 3,
+      "runs": 4,
+      "rate": 0.75,
+      "ci95": [
+        0.3006360524426366,
+        0.9544139373553637
+      ],
+      "tests_passed_share": 0.8333333333333334,
+      "mean_cost_usd": 0.01636875,
+      "mean_turns": 20.75,
+      "mean_runs_on_chiplab": 1.0,
+      "mean_test_suites": 0.0,
+      "mean_seconds": 96.75,
+      "audit_flags": 0,
+      "build_failures": 0
+    },
+    {
+      "group": "can-v / C0",
+      "full_pass": 3,
+      "runs": 4,
+      "rate": 0.75,
+      "ci95": [
+        0.3006360524426366,
+        0.9544139373553637
+      ],
+      "tests_passed_share": 0.75,
+      "mean_cost_usd": 0.0283143175,
+      "mean_turns": 33.25,
+      "mean_runs_on_chiplab": 0.0,
+      "mean_test_suites": 0.0,
+      "mean_seconds": 105.75,
+      "audit_flags": 0,
+      "build_failures": 1
+    },
+    {
+      "group": "can-v / C1",
+      "full_pass": 4,
+      "runs": 4,
+      "rate": 1.0,
+      "ci95": [
+        0.5100999795960008,
+        1.0
+      ],
+      "tests_passed_share": 1.0,
+      "mean_cost_usd": 0.035599755000000004,
+      "mean_turns": 36.5,
+      "mean_runs_on_chiplab": 0.5,
+      "mean_test_suites": 0.0,
+      "mean_seconds": 135.75,
+      "audit_flags": 0,
+      "build_failures": 0
+    },
+    {
+      "group": "can-v / C2",
+      "full_pass": 4,
+      "runs": 4,
+      "rate": 1.0,
+      "ci95": [
+        0.5100999795960008,
+        1.0
+      ],
+      "tests_passed_share": 1.0,
+      "mean_cost_usd": 0.022726432499999998,
+      "mean_turns": 28.5,
+      "mean_runs_on_chiplab": 1.0,
+      "mean_test_suites": 0.0,
+      "mean_seconds": 114.75,
+      "audit_flags": 0,
+      "build_failures": 0
+    },
+    {
+      "group": "can-v / C3",
+      "full_pass": 4,
+      "runs": 4,
+      "rate": 1.0,
+      "ci95": [
+        0.5100999795960008,
+        1.0
+      ],
+      "tests_passed_share": 1.0,
+      "mean_cost_usd": 0.022989492500000003,
+      "mean_turns": 27.0,
+      "mean_runs_on_chiplab": 1.0,
+      "mean_test_suites": 0.0,
+      "mean_seconds": 111.0,
+      "audit_flags": 0,
+      "build_failures": 0
+    },
+    {
+      "group": "uart-v / C0",
+      "full_pass": 3,
+      "runs": 4,
+      "rate": 0.75,
+      "ci95": [
+        0.3006360524426366,
+        0.9544139373553637
+      ],
+      "tests_passed_share": 0.875,
+      "mean_cost_usd": 0.0232236175,
+      "mean_turns": 26.5,
+      "mean_runs_on_chiplab": 0.25,
+      "mean_test_suites": 0.0,
+      "mean_seconds": 117.25,
+      "audit_flags": 0,
+      "build_failures": 0
+    },
+    {
+      "group": "uart-v / C1",
+      "full_pass": 4,
+      "runs": 4,
+      "rate": 1.0,
+      "ci95": [
+        0.5100999795960008,
+        1.0
+      ],
+      "tests_passed_share": 1.0,
+      "mean_cost_usd": 0.02843258,
+      "mean_turns": 33.0,
+      "mean_runs_on_chiplab": 0.75,
+      "mean_test_suites": 0.0,
+      "mean_seconds": 122.5,
+      "audit_flags": 0,
+      "build_failures": 0
+    },
+    {
+      "group": "uart-v / C2",
+      "full_pass": 4,
+      "runs": 4,
+      "rate": 1.0,
+      "ci95": [
+        0.5100999795960008,
+        1.0
+      ],
+      "tests_passed_share": 1.0,
+      "mean_cost_usd": 0.017014815,
+      "mean_turns": 19.75,
+      "mean_runs_on_chiplab": 1.0,
+      "mean_test_suites": 0.0,
+      "mean_seconds": 103.75,
+      "audit_flags": 0,
+      "build_failures": 0
+    },
+    {
+      "group": "uart-v / C3",
+      "full_pass": 4,
+      "runs": 4,
+      "rate": 1.0,
+      "ci95": [
+        0.5100999795960008,
+        1.0
+      ],
+      "tests_passed_share": 1.0,
+      "mean_cost_usd": 0.016558505,
+      "mean_turns": 19.25,
+      "mean_runs_on_chiplab": 1.0,
+      "mean_test_suites": 0.0,
+      "mean_seconds": 94.5,
+      "audit_flags": 0,
+      "build_failures": 0
+    }
+  ],
+  "total_cost_usd": 1.04799203,
+  "audit": []
+}
